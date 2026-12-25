@@ -1,6 +1,6 @@
 {
   "name": "work-parrot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Work Parrot (Songhuhu): a real photo-sticker green Monk Parakeet status companion for Mira. Switches across 9 dedicated 24fps animations driven by real session states (idle, waking, typing, waiting for subagents, making, waiting for reply, smoking-laptop error, milestone cape, and sunflower-seed feeding), witty inner-monologue quotes, daily seed rewards, plus a 1536x2288 v2 desktop pet sprite sheet. Zero network, zero tokens.",
   "author": {
     "name": "yaoguangsong"
