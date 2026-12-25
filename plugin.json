@@ -1,0 +1,79 @@
+{
+  "name": "work-parrot",
+  "version": "1.0.0",
+  "description": "Work Parrot (Songhuhu): a real photo-sticker green Monk Parakeet status companion for Mira. Switches across 9 dedicated 24fps animations driven by real session states (idle, waking, typing, waiting for subagents, making, waiting for reply, smoking-laptop error, milestone cape, and sunflower-seed feeding), witty inner-monologue quotes, daily seed rewards, plus a 1536x2288 v2 desktop pet sprite sheet. Zero network, zero tokens.",
+  "author": {
+    "name": "yaoguangsong"
+  },
+  "homepage": "https://github.com/yaoguangsong/work-parrot",
+  "repository": "https://github.com/yaoguangsong/work-parrot",
+  "license": "MIT",
+  "keywords": [
+    "pet",
+    "desktop-pet",
+    "parrot",
+    "status",
+    "companion",
+    "work-parrot",
+    "mira-plugin"
+  ],
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "displayName": "Work Parrot",
+      "displayNameZh": "打工鹦鹉 · 宋糊糊",
+      "descriptionZh": "一只真绿和尚鹦鹉戴上降噪耳机陪你打工：随 AI 敲键盘、派子任务、制作、等你回复、出错冒烟与完工实时切换 9 组 24fps 真实动画与吐槽台词，还能攒瓜子亲手投喂宋糊糊，附带全桌面悬浮桌宠。零联网、零 Token。",
+      "category": "appearance",
+      "icon": "pro.mira/icon.png",
+      "cover": "pro.mira/cover.png",
+      "permissions": [
+        "session:read",
+        "session:activity"
+      ],
+      "contributes": {
+        "apps": [
+          {
+            "id": "cabin",
+            "title": "Work Parrot",
+            "titleZh": "打工鹦鹉 · 宋糊糊",
+            "icon": "pro.mira/icon.png",
+            "ui": "pro.mira/ui/app.html",
+            "minWidth": 300,
+            "surfaces": [
+              "desktop",
+              "web"
+            ],
+            "status": true
+          }
+        ],
+        "slots": [
+          {
+            "id": "quick-cabin",
+            "slot": "inbox.header",
+            "title": "Songhuhu",
+            "titleZh": "宋糊糊",
+            "ui": "pro.mira/ui/app.html",
+            "surfaces": [
+              "desktop",
+              "web"
+            ],
+            "popover": {
+              "width": 360,
+              "maxHeight": 580
+            },
+            "status": true
+          }
+        ],
+        "pets": [
+          {
+            "id": "songhuhu",
+            "title": "Songhuhu",
+            "titleZh": "宋糊糊",
+            "sheet": "pro.mira/pets/songhuhu.webp",
+            "sheetVersion": 2
+          }
+        ]
+      }
+    }
+  }
+}

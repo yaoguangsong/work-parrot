@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>打工鹦鹉 · 宋糊糊</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--background, light-dark(#f3f5ef, #111613));
+    --fg: var(--foreground, light-dark(#1c251d, #ecf1ec));
+    --surface: var(--card, light-dark(#ffffff, #19201b));
+    --line: var(--border, light-dark(#dce4d7, #2c362e));
+    --muted: var(--muted-foreground, light-dark(#5f6e60, #97a699));
+    --accent: var(--primary, #55964e);
+    --state-color: #6ea865;
+    --state-glow: rgba(110, 168, 101, 0.24);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 13px/1.5 var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 10px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 2px 2px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-right: auto;
+    min-width: 0;
+  }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--state-color);
+    box-shadow: 0 0 0 3px var(--state-glow);
+    transition: background 0.25s ease, box-shadow 0.25s ease;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .chip-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .chip-btn:hover { color: var(--fg); }
+  .chip-btn.active {
+    border-color: color-mix(in srgb, var(--state-color) 52%, var(--line));
+    color: var(--fg);
+  }
+
+  /* Stage card */
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 15px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stage-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 84% 58% at 50% 34%, var(--state-glow) 0%, transparent 72%);
+    pointer-events: none;
+    transition: background 0.35s ease;
+  }
+
+  .medallion-wrap {
+    position: relative;
+    z-index: 1;
+    width: min(226px, 66vw);
+    aspect-ratio: 1 / 1;
+  }
+  .medallion {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 34px;
+    background: #ffffff;
+    overflow: hidden;
+    border: 2.5px solid color-mix(in srgb, var(--state-color) 55%, #dce4d7);
+    box-shadow: 0 10px 28px -8px var(--state-glow), 0 2px 10px rgba(0, 0, 0, 0.08);
+    transition: border-color 0.25s ease, box-shadow 0.3s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .medallion.failed-ring {
+    animation: crimsonPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes crimsonPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(209, 83, 74, 0.36), 0 10px 28px -8px rgba(209, 83, 74, 0.32); }
+    50% { box-shadow: 0 0 0 7px rgba(209, 83, 74, 0), 0 10px 28px -8px rgba(209, 83, 74, 0.45); }
+  }
+
+  .stage-media {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease;
+    background: #ffffff;
+  }
+  .stage-media.active { opacity: 1; }
+
+  .status-block {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--state-color) 12%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--state-color) 32%, var(--line));
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .status-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--state-color);
+  }
+  .status-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-height: 16px;
+  }
+
+  .os-bubble {
+    position: relative;
+    z-index: 1;
+    max-width: 100%;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--state-color) 8%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--state-color) 22%, var(--line));
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--fg);
+    text-align: center;
+  }
+  .os-bubble.hidden { display: none; }
+
+  .preview-bar { display: none; align-items: center; gap: 8px; }
+  .preview-bar.on { display: inline-flex; }
+  .preview-tag { font-size: 11px; font-weight: 600; color: var(--state-color); }
+  .btn-mini {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .btn-mini:hover { border-color: color-mix(in srgb, var(--fg) 30%, var(--line)); }
+
+  /* Stats + Feed button row */
+  .stats-bar {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    margin-top: 2px;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .stats-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .stats-nums {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .stats-nums b { color: var(--fg); font-weight: 700; }
+  .rank-pill {
+    align-self: flex-start;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--fg);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+    white-space: nowrap;
+  }
+
+  .feed-wrap { position: relative; flex: none; }
+  .btn-feed {
+    border: 1px solid #d9822b;
+    background: linear-gradient(180deg, #f3a642 0%, #de8626 100%);
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 3px 10px -2px rgba(217, 130, 43, 0.45);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn-feed:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn-feed:active:not(:disabled) { transform: translateY(1px) scale(0.97); }
+  .btn-feed:disabled {
+    background: var(--bg);
+    border-color: var(--line);
+    color: var(--muted);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .feed-pop {
+    position: absolute;
+    left: 50%;
+    top: -10px;
+    transform: translate(-50%, 0);
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #d97736;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .feed-pop.go {
+    animation: popFloat 0.95s ease-out forwards;
+  }
+  @keyframes popFloat {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+    30% { opacity: 1; transform: translate(-50%, -18px) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -36px) scale(0.95); }
+  }
+
+  /* Collapsible preview drawer */
+  details.drawer {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  details.drawer > summary {
+    list-style: none;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+  details.drawer > summary::-webkit-details-marker { display: none; }
+  details.drawer > summary::after { content: "▸"; color: var(--muted); font-size: 11px; transition: transform 0.15s ease; }
+  details.drawer[open] > summary::after { transform: rotate(90deg); }
+  details.drawer[open] > summary { border-bottom: 1px solid var(--line); }
+  .drawer-body { padding: 10px 12px 12px; }
+
+  .state-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .state-btn {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    border-radius: 9px;
+    padding: 6px 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .state-btn .b-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+  .state-btn.selected {
+    border-color: var(--state-color);
+    background: color-mix(in srgb, var(--state-color) 12%, var(--surface));
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="live-dot" id="liveDot"></span>
+      <span>宋糊糊</span>
+    </div>
+    <button type="button" class="chip-btn active" id="btnToggleOs" aria-pressed="true">台词 开</button>
+  </header>
+
+  <section class="stage-card">
+    <div class="medallion-wrap">
+      <div class="medallion" id="medallion">
+        <!-- Static declarations ensure Mira's q6e packer inlines all 9 dedicated 24fps videos -->
+        <video id="vid-idle" class="stage-media active" src="./assets/idle.mp4" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-waking" class="stage-media" src="./assets/waking.mp4" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-working" class="stage-media" src="./assets/working.mp4" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-subagents" class="stage-media" src="./assets/subagents.webm" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-making" class="stage-media" src="./assets/making.mp4" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-waiting" class="stage-media" src="./assets/waiting.webm" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-failed" class="stage-media" src="./assets/failed.webm" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-milestone" class="stage-media" src="./assets/milestone.mp4" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+        <video id="vid-eating" class="stage-media" src="./assets/eating.webm" poster="./assets/poster-idle.webp" muted loop playsinline preload="auto"></video>
+      </div>
+    </div>
+
+    <div class="status-block">
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span id="statusLabel">悠闲待机</span>
+      </div>
+      <div class="status-sub" id="statusSub">等待会话活动</div>
+      <div class="preview-bar" id="previewBar">
+        <span class="preview-tag">预览中</span>
+        <button type="button" class="btn-mini" id="btnExitPreview">返回实时</button>
+      </div>
+    </div>
+
+    <div class="os-bubble" id="osBubble">麻绳挺稳，本鸟先歇会儿。</div>
+
+    <div class="stats-bar">
+      <div class="stats-left">
+        <div class="stats-nums">
+          <span>开工 <b id="statRuns">0</b></span>
+          <span>已喂 <b id="statFed">0</b></span>
+          <span>🌻 库存 <b id="statSeeds">3</b></span>
+        </div>
+        <span class="rank-pill" id="rankPill">摸鱼学徒</span>
+      </div>
+      <div class="feed-wrap">
+        <span class="feed-pop" id="feedPop">-1 🌻 咔嚓!</span>
+        <button type="button" class="btn-feed" id="btnFeed" title="AI 完工自动赚瓜子">🌻 喂瓜子</button>
+      </div>
+    </div>
+  </section>
+
+  <details class="drawer" id="drawerPreview">
+    <summary>状态预览</summary>
+    <div class="drawer-body">
+      <div class="state-grid" id="previewGrid"></div>
+    </div>
+  </details>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var sp = typeof window.space === 'object' && window.space ? window.space : null;
+
+  var STATES = {
+    idle:      { label: '悠闲待机', short: '发呆',   color: '#6ea865', glow: 'rgba(110, 168, 101, 0.24)', video: 'idle' },
+    waking:    { label: '刚刚醒来', short: '醒来',   color: '#e0a526', glow: 'rgba(224, 165, 38, 0.28)',  video: 'waking' },
+    working:   { label: '专注敲键盘', short: '敲键盘', color: '#2b9e8f', glow: 'rgba(43, 158, 143, 0.26)',  video: 'working' },
+    subagents: { label: '等待子任务', short: '派活',   color: '#d98a2b', glow: 'rgba(217, 138, 43, 0.28)',  video: 'subagents' },
+    making:    { label: '正在制作中', short: '制作',   color: '#3b88c3', glow: 'rgba(59, 136, 195, 0.26)',  video: 'making' },
+    waiting:   { label: '等你回复', short: '等你',   color: '#d69e2e', glow: 'rgba(214, 158, 46, 0.28)',  video: 'waiting' },
+    failed:    { label: '遇到错误', short: '出错',   color: '#d1534a', glow: 'rgba(209, 83, 74, 0.28)',   video: 'failed' },
+    milestone: { label: '完工庆祝', short: '完工',   color: '#45a87a', glow: 'rgba(69, 168, 122, 0.30)',  video: 'milestone' },
+    eating:    { label: '咔嚓啃瓜子', short: '吃瓜子', color: '#d97736', glow: 'rgba(217, 119, 54, 0.30)',  video: 'eating' }
+  };
+  var STATE_ORDER = ['idle', 'waking', 'working', 'subagents', 'making', 'waiting', 'failed', 'milestone', 'eating'];
+
+  var OS_LINES = {
+    idle: [
+      '麻绳挺稳，本鸟先歇会儿。',
+      '挠挠下巴，要不要喂颗瓜子？',
+      '工位风平浪静，适合理毛发呆。',
+      '发呆也是一种节能模式。'
+    ],
+    waking: [
+      '展开翅膀，准备开机营业！',
+      '抖抖羽毛，新任务来啦。',
+      '刚醒刚醒，让本鸟伸个大懒腰。'
+    ],
+    working: [
+      '戴上降噪耳机，谁也别吵我。',
+      '这行代码是我拿左爪敲的。',
+      '键盘都要冒火星子了，稳住！',
+      '闭眼一秒是在加载灵感，没睡。'
+    ],
+    subagents: [
+      '三个分身都在敲键盘，本鸟监工中！',
+      '纸飞机发出去了，等小弟回信。',
+      '包工头上线，谁也不许摸鱼。',
+      '后台好几只鸟在忙，喝口水盯着。'
+    ],
+    making: [
+      '转转水晶球，搓个大作品出来。',
+      '这颗球里藏着下一版界面。',
+      '专注雕花中，别打断灵感。',
+      '左看看右看看，配色要讲究。'
+    ],
+    waiting: [
+      '歪头盯你：该你拍板啦！',
+      '冒着小点点等你回话呢。',
+      '问号挂起来，等你点头继续。',
+      '快选吧，本鸟爪子都等酸了。'
+    ],
+    failed: [
+      '电脑冒烟了！不是我啄坏的！',
+      '哎呀红光闪起来了，快救场！',
+      '冷静冷静，先别拔本鸟羽毛。',
+      '翻车现场，等主人来修 bug。'
+    ],
+    milestone: [
+      '披风一抖，瓜子库存 +1！',
+      '漂亮收工！今天又是靠谱绿和尚。',
+      '勋章到手，可以翘尾巴啦。',
+      '这一轮完成得真丝滑，快投喂！'
+    ],
+    eating: [
+      '咔嚓咔嚓！这颗瓜子真香！',
+      '吃饱有力气，下轮帮你写零 Bug！',
+      '再来一颗，本鸟还能再敲一万行！',
+      '谢谢投喂，瓜子壳我吐外面啦。'
+    ]
+  };
+
+  var ACTIVITY_SHORT = {
+    thinking: '思考',
+    files: '改文件',
+    command: '执行命令',
+    search: '搜索',
+    web: '查网页',
+    tool: '调用工具',
+    agents: '派子任务',
+    other: '处理中'
+  };
+
+  var STORAGE_OS_KEY = 'songhuhu.showOs.v1';
+  var STORAGE_STATS_KEY = 'songhuhu.dailyStats.v1';
+  var STORAGE_FEED_KEY = 'songhuhu.feedState.v1';
+  var FAILED_WINDOW_MS = 60 * 1000;
+  var WAKING_MS = 3200;
+  var MILESTONE_MS = 4500;
+  var EATING_MS = 3600;
+  var STATUS_THROTTLE_MS = 2200;
+  var OS_ROTATE_MS = 18000;
+
+  var videos = {};
+  STATE_ORDER.forEach(function (k) { videos[k] = document.getElementById('vid-' + k); });
+  var medallionEl = document.getElementById('medallion');
+  var statusLabel = document.getElementById('statusLabel');
+  var statusSub = document.getElementById('statusSub');
+  var osBubbleEl = document.getElementById('osBubble');
+  var btnToggleOs = document.getElementById('btnToggleOs');
+  var previewBar = document.getElementById('previewBar');
+  var btnExitPreview = document.getElementById('btnExitPreview');
+  var previewGridEl = document.getElementById('previewGrid');
+  var statRunsEl = document.getElementById('statRuns');
+  var statFedEl = document.getElementById('statFed');
+  var statSeedsEl = document.getElementById('statSeeds');
+  var rankPillEl = document.getElementById('rankPill');
+  var btnFeed = document.getElementById('btnFeed');
+  var feedPop = document.getElementById('feedPop');
+
+  var currentSessions = [];
+  var previewState = null;
+  var prevAnyRunning = false;
+  var prevRunningSet = Object.create(null);
+  var prevSubSet = Object.create(null);
+  var prevUnreadSet = Object.create(null);
+  var hasInitialSample = false;
+  var wakingUntil = 0;
+  var milestoneUntil = 0;
+  var eatingUntil = 0;
+  var milestoneSession = null;
+  var eatTimer = null;
+  var lastStatusPushAt = 0;
+  var lastStatusSig = '';
+  var refreshTimer = null;
+  var refreshInFlight = false;
+  var refreshPending = false;
+  var lastRenderedState = '';
+  var showOs = true;
+  var osIdxMap = Object.create(null);
+  var dailyStats = { date: todayStr(), runs: 0, subs: 0, done: 0 };
+  var feedState = { seeds: 3, fedTotal: 0, fedToday: 0, lastDay: todayStr() };
+
+  function todayStr() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+
+  function rankOf(score) {
+    if (score >= 12) return '赛博鸟神';
+    if (score >= 6) return '工位卷王';
+    if (score >= 3) return '打工鹦鹉';
+    if (score >= 1) return '勤劳小绿';
+    return '摸鱼学徒';
+  }
+
+  function ensureToday() {
+    var today = todayStr();
+    var changed = false;
+    if (dailyStats.date !== today) {
+      dailyStats = { date: today, runs: 0, subs: 0, done: 0 };
+      storageSet(STORAGE_STATS_KEY, dailyStats);
+    }
+    if (feedState.lastDay !== today) {
+      feedState.lastDay = today;
+      feedState.fedToday = 0;
+      if (feedState.seeds === 0) feedState.seeds = 1;
+      changed = true;
+    }
+    if (changed) storageSet(STORAGE_FEED_KEY, feedState);
+  }
+
+  function renderStats() {
+    ensureToday();
+    statRunsEl.textContent = String(dailyStats.runs || 0);
+    statFedEl.textContent = String(feedState.fedToday || 0);
+    statSeedsEl.textContent = String(feedState.seeds || 0);
+    rankPillEl.textContent = rankOf((dailyStats.done || 0) + (feedState.fedToday || 0));
+    if (feedState.seeds > 0) {
+      btnFeed.disabled = false;
+      btnFeed.textContent = '🌻 喂瓜子';
+      btnFeed.title = 'AI 完工自动赚瓜子';
+    } else {
+      btnFeed.disabled = true;
+      btnFeed.textContent = '暂无瓜子';
+      btnFeed.title = 'AI 完工自动赚瓜子';
+    }
+  }
+
+  function mapRowToState(row, now) {
+    if (!row) return 'idle';
+    if (row.status === 'waiting') return 'waiting';
+    if (row.status === 'error') {
+      var age = now - (row.updatedAt || 0);
+      if (age >= -5000 && age <= FAILED_WINDOW_MS) return 'failed';
+    }
+    if (row.status === 'running') {
+      if (row.activity === 'agents') return 'subagents';
+      if (row.activity === 'files' || row.activity === 'command' || row.activity === 'tool') return 'making';
+      return 'working';
+    }
+    return 'idle';
+  }
+
+  function resolveLiveState(sessions, now) {
+    var waitingRow = null, failedRow = null, subagentRow = null, makingRow = null, workingRow = null;
+    var anyRunning = false;
+    var nextRunning = Object.create(null);
+    var nextSub = Object.create(null);
+    var nextUnread = Object.create(null);
+    var statsDirty = false;
+    var feedDirty = false;
+    ensureToday();
+
+    for (var i = 0; i < sessions.length; i++) {
+      var r = sessions[i];
+      if (!r || !r.key) continue;
+      if (r.status === 'running') {
+        anyRunning = true;
+        nextRunning[r.key] = true;
+        if (hasInitialSample && !prevRunningSet[r.key]) {
+          dailyStats.runs += 1;
+          statsDirty = true;
+        }
+        if (r.activity === 'agents') {
+          nextSub[r.key] = true;
+          if (hasInitialSample && !prevSubSet[r.key]) {
+            dailyStats.subs += 1;
+            statsDirty = true;
+          }
+        }
+      }
+      if (r.unread) nextUnread[r.key] = true;
+
+      var st = mapRowToState(r, now);
+      if (st === 'waiting' && (!waitingRow || (r.updatedAt || 0) > (waitingRow.updatedAt || 0))) waitingRow = r;
+      else if (st === 'failed' && (!failedRow || (r.updatedAt || 0) > (failedRow.updatedAt || 0))) failedRow = r;
+      else if (st === 'subagents' && (!subagentRow || (r.updatedAt || 0) > (subagentRow.updatedAt || 0))) subagentRow = r;
+      else if (st === 'making' && (!makingRow || (r.updatedAt || 0) > (makingRow.updatedAt || 0))) makingRow = r;
+      else if (st === 'working' && (!workingRow || (r.updatedAt || 0) > (workingRow.updatedAt || 0))) workingRow = r;
+    }
+
+    if (hasInitialSample && !prevAnyRunning && anyRunning) {
+      wakingUntil = now + WAKING_MS;
+    }
+    var finishedNow = null;
+    for (var j = 0; j < sessions.length; j++) {
+      var s = sessions[j];
+      if (!s || !s.key) continue;
+      var wasRunning = !!prevRunningSet[s.key];
+      var wasUnread = !!prevUnreadSet[s.key];
+      if (s.status === 'idle' && hasInitialSample && (wasRunning || (!wasUnread && s.unread && prevAnyRunning))) {
+        finishedNow = s;
+        if (wasRunning) {
+          dailyStats.done += 1;
+          feedState.seeds += 1;
+          statsDirty = true;
+          feedDirty = true;
+        }
+      }
+    }
+    if (finishedNow) {
+      milestoneUntil = now + MILESTONE_MS;
+      milestoneSession = finishedNow;
+    }
+
+    if (statsDirty) storageSet(STORAGE_STATS_KEY, dailyStats);
+    if (feedDirty) storageSet(STORAGE_FEED_KEY, feedState);
+    if (statsDirty || feedDirty) renderStats();
+
+    hasInitialSample = true;
+    prevAnyRunning = anyRunning;
+    prevRunningSet = nextRunning;
+    prevSubSet = nextSub;
+    prevUnreadSet = nextUnread;
+
+    if (now < eatingUntil) return { state: 'eating', row: null };
+    if (waitingRow) return { state: 'waiting', row: waitingRow };
+    if (failedRow) return { state: 'failed', row: failedRow };
+    if (anyRunning && now < wakingUntil) return { state: 'waking', row: subagentRow || makingRow || workingRow };
+    if (subagentRow) return { state: 'subagents', row: subagentRow };
+    if (makingRow) return { state: 'making', row: makingRow };
+    if (workingRow) return { state: 'working', row: workingRow };
+    if (now < milestoneUntil) return { state: 'milestone', row: milestoneSession || sessions[0] || null };
+    return { state: 'idle', row: null };
+  }
+
+  function nextOsLine(stateKey, advance) {
+    var list = OS_LINES[stateKey] || OS_LINES.idle;
+    var idx = osIdxMap[stateKey] || 0;
+    if (advance) {
+      idx = (idx + 1) % list.length;
+      osIdxMap[stateKey] = idx;
+    }
+    return list[idx % list.length];
+  }
+
+  function activateVideo(targetKey, restart) {
+    STATE_ORDER.forEach(function (k) {
+      var v = videos[k];
+      if (!v) return;
+      if (k === targetKey) {
+        if (restart) {
+          try { v.currentTime = 0; } catch (e) {}
+        }
+        v.classList.add('active');
+        var pr = v.play();
+        if (pr && typeof pr.catch === 'function') pr.catch(function () {});
+      } else {
+        v.classList.remove('active');
+        try { v.pause(); } catch (e) {}
+      }
+    });
+  }
+
+  function applyVisualState(stateKey, row, isPreview) {
+    var meta = STATES[stateKey] || STATES.idle;
+    var stateChanged = stateKey !== lastRenderedState;
+    lastRenderedState = stateKey;
+
+    document.documentElement.style.setProperty('--state-color', meta.color);
+    document.documentElement.style.setProperty('--state-glow', meta.glow);
+    medallionEl.classList.toggle('failed-ring', stateKey === 'failed');
+
+    var restart = stateChanged && (stateKey === 'waking' || stateKey === 'milestone' || stateKey === 'eating');
+    activateVideo(meta.video, restart);
+
+    statusLabel.textContent = meta.label;
+    if (isPreview || stateKey === 'eating') {
+      statusSub.textContent = '';
+    } else if (row) {
+      var parts = [(row.title || '未命名会话').trim()];
+      if (row.agent) parts.push(row.agent);
+      if (row.status === 'running' && row.activity && ACTIVITY_SHORT[row.activity]) {
+        parts.push(ACTIVITY_SHORT[row.activity]);
+      }
+      statusSub.textContent = parts.join(' · ');
+    } else if (!sp) {
+      statusSub.textContent = '本地预览模式';
+    } else {
+      statusSub.textContent = '等待会话活动';
+    }
+
+    if (showOs) {
+      osBubbleEl.classList.remove('hidden');
+      if (stateChanged || !osBubbleEl.textContent) {
+        osBubbleEl.textContent = nextOsLine(stateKey, stateChanged);
+      }
+    } else {
+      osBubbleEl.classList.add('hidden');
+    }
+
+    previewBar.classList.toggle('on', !!isPreview);
+
+    var btns = previewGridEl.querySelectorAll('.state-btn');
+    for (var b = 0; b < btns.length; b++) {
+      btns[b].classList.toggle('selected', isPreview && btns[b].getAttribute('data-state') === stateKey);
+    }
+
+    if (!isPreview) pushRailStatus(stateKey, meta, row);
+  }
+
+  function pushRailStatus(stateKey, meta, row) {
+    if (!sp || !sp.ui || typeof sp.ui.status !== 'function') return;
+    var line = row ? (meta.label + ' · ' + (row.title || '未命名会话')) : ('宋糊糊 · ' + meta.label);
+    if (line.length > 78) line = line.slice(0, 77) + '…';
+    var sig = stateKey + '|' + meta.short + '|' + line;
+    var now = Date.now();
+    if (sig === lastStatusSig || now - lastStatusPushAt < STATUS_THROTTLE_MS) return;
+    lastStatusSig = sig;
+    lastStatusPushAt = now;
+    try { sp.ui.status(meta.short, line).catch(function () {}); } catch (e) {}
+  }
+
+  function evaluate() {
+    var now = Date.now();
+    if (previewState) {
+      applyVisualState(previewState, null, true);
+      return;
+    }
+    var res = resolveLiveState(currentSessions, now);
+    applyVisualState(res.state, res.row, false);
+  }
+
+  function triggerFeed() {
+    ensureToday();
+    if (feedState.seeds <= 0) return false;
+    feedState.seeds -= 1;
+    feedState.fedToday = (feedState.fedToday || 0) + 1;
+    feedState.fedTotal = (feedState.fedTotal || 0) + 1;
+    storageSet(STORAGE_FEED_KEY, feedState);
+
+    previewState = null;
+    eatingUntil = Date.now() + EATING_MS;
+    if (eatTimer) clearTimeout(eatTimer);
+    eatTimer = setTimeout(function () {
+      eatTimer = null;
+      evaluate();
+    }, EATING_MS + 80);
+
+    // Pop feedback badge
+    feedPop.classList.remove('go');
+    void feedPop.offsetWidth;
+    feedPop.classList.add('go');
+
+    renderStats();
+    evaluate();
+    return true;
+  }
+
+  function renderPreviewGrid() {
+    previewGridEl.innerHTML = '';
+    STATE_ORDER.forEach(function (k) {
+      var meta = STATES[k];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'state-btn';
+      btn.setAttribute('data-state', k);
+      var d = document.createElement('span');
+      d.className = 'b-dot';
+      d.style.background = meta.color;
+      var lb = document.createElement('span');
+      lb.textContent = meta.short;
+      btn.appendChild(d);
+      btn.appendChild(lb);
+      btn.addEventListener('click', function () {
+        previewState = k;
+        evaluate();
+      });
+      previewGridEl.appendChild(btn);
+    });
+  }
+
+  function storageGet(key) {
+    if (!sp || !sp.storage || typeof sp.storage.get !== 'function') return Promise.resolve(null);
+    return sp.storage.get(key).catch(function () { return null; });
+  }
+  function storageSet(key, val) {
+    if (!sp || !sp.storage || typeof sp.storage.set !== 'function') return Promise.resolve();
+    return sp.storage.set(key, val).catch(function () {});
+  }
+
+  function hydrateStorage() {
+    return Promise.all([
+      storageGet(STORAGE_OS_KEY),
+      storageGet(STORAGE_STATS_KEY),
+      storageGet(STORAGE_FEED_KEY)
+    ]).then(function (res) {
+      if (typeof res[0] === 'boolean') {
+        showOs = res[0];
+        syncOsToggle();
+      }
+      if (res[1] && typeof res[1] === 'object' && res[1].date === todayStr()) {
+        dailyStats = {
+          date: res[1].date,
+          runs: Number(res[1].runs) || 0,
+          subs: Number(res[1].subs) || 0,
+          done: Number(res[1].done) || 0
+        };
+      }
+      if (res[2] && typeof res[2] === 'object') {
+        feedState = {
+          seeds: Math.max(0, Number(res[2].seeds) || 0),
+          fedTotal: Math.max(0, Number(res[2].fedTotal) || 0),
+          fedToday: Math.max(0, Number(res[2].fedToday) || 0),
+          lastDay: typeof res[2].lastDay === 'string' ? res[2].lastDay : todayStr()
+        };
+      }
+      renderStats();
+      evaluate();
+    });
+  }
+
+  function syncOsToggle() {
+    btnToggleOs.textContent = showOs ? '台词 开' : '台词 关';
+    btnToggleOs.classList.toggle('active', showOs);
+    btnToggleOs.setAttribute('aria-pressed', showOs ? 'true' : 'false');
+  }
+
+  function refreshSessions() {
+    if (!sp || !sp.sessions || typeof sp.sessions.list !== 'function') {
+      evaluate();
+      return;
+    }
+    if (refreshInFlight) {
+      refreshPending = true;
+      return;
+    }
+    refreshInFlight = true;
+    sp.sessions.list({ limit: 20 }).then(function (res) {
+      refreshInFlight = false;
+      currentSessions = res && Array.isArray(res.sessions) ? res.sessions : (Array.isArray(res) ? res : []);
+      evaluate();
+      if (refreshPending) {
+        refreshPending = false;
+        refreshSessions();
+      }
+    }, function () {
+      refreshInFlight = false;
+      evaluate();
+      if (refreshPending) {
+        refreshPending = false;
+        refreshSessions();
+      }
+    });
+  }
+
+  function scheduleRefresh() {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(function () {
+      refreshTimer = null;
+      refreshSessions();
+    }, 180);
+  }
+
+  btnToggleOs.addEventListener('click', function () {
+    showOs = !showOs;
+    syncOsToggle();
+    storageSet(STORAGE_OS_KEY, showOs);
+    osBubbleEl.classList.toggle('hidden', !showOs);
+    if (showOs) osBubbleEl.textContent = nextOsLine(lastRenderedState || 'idle', false);
+  });
+  btnFeed.addEventListener('click', function () {
+    triggerFeed();
+  });
+  btnExitPreview.addEventListener('click', function () {
+    previewState = null;
+    evaluate();
+  });
+
+  setInterval(function () {
+    if (!document.hidden && showOs && lastRenderedState) {
+      osBubbleEl.textContent = nextOsLine(lastRenderedState, true);
+    }
+  }, OS_ROTATE_MS);
+
+  window.__songhuhu = {
+    preview: function (st) {
+      previewState = STATES[st] ? st : null;
+      evaluate();
+    },
+    feed: triggerFeed,
+    currentState: function () { return lastRenderedState; },
+    states: STATE_ORDER.slice()
+  };
+
+  renderPreviewGrid();
+  renderStats();
+  applyVisualState('idle', null, false);
+
+  // CRITICAL: watch BEFORE list so Mira enables `session:activity`
+  if (sp && sp.sessions) {
+    if (typeof sp.sessions.watch === 'function') {
+      try { sp.sessions.watch(function () { scheduleRefresh(); }); } catch (e) {}
+    }
+    refreshSessions();
+    setInterval(function () {
+      if (!document.hidden) refreshSessions();
+    }, 4000);
+  }
+  hydrateStorage();
+})();
+</script>
+</body>
+</html>
